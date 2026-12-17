@@ -1,0 +1,7 @@
+# RStudio project files
+.Rproj.user/
+
+# Temporary R files
+.Rhistory
+.RData
+.Ruserdata
