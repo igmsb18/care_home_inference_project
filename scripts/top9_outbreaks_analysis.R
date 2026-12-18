@@ -57,7 +57,8 @@ outbreak_summary <- outbreak_cases %>%
   summarise(
     outbreak_start = min(sample_date),
     outbreak_end = max(sample_date),
-    n_cases = n(),
+    n_cases = n_distinct(person_id),
+    n_positive_tests = n(),
     .groups = "drop"
   ) %>%
   left_join(
@@ -85,10 +86,19 @@ epi_top9 <- top9_cases %>%
   group_by(
     carehome_letter,
     outbreak_id,
+    person_id
+  ) %>%
+  summarise(
+    sample_date = min(sample_date),
+    .groups = "drop"
+  ) %>%
+  group_by(
+    carehome_letter,
+    outbreak_id,
     sample_date
   ) %>%
   summarise(
-    daily_cases = n(),
+    daily_cases = n_distinct(person_id),
     .groups = "drop"
   ) %>%
   mutate(
@@ -224,9 +234,9 @@ ggplot(
 top9_cases_roles <- top9_cases %>%
   left_join(
     pii_data %>%
-      select(person_id, carehome_role) %>%
-      distinct(person_id, .keep_all = TRUE),
-    by = "person_id"
+      select(person_id, carehome_letter, carehome_role) %>%
+      distinct(person_id, carehome_letter, .keep_all = TRUE),
+    by = c("person_id", "carehome_letter")
   ) %>%
   mutate(
     carehome_role = ifelse(
@@ -240,6 +250,17 @@ epi_top9_roles <- top9_cases_roles %>%
   group_by(
     carehome_letter,
     outbreak_id,
+    person_id
+  ) %>%
+  slice_min(
+    sample_date,
+    n = 1,
+    with_ties = FALSE
+  ) %>%
+  ungroup() %>%
+  group_by(
+    carehome_letter,
+    outbreak_id,
     carehome_role,
     sample_date,
     total_people,
@@ -247,17 +268,14 @@ epi_top9_roles <- top9_cases_roles %>%
     total_staff
   ) %>%
   summarise(
-    daily_cases = n(),
+    daily_cases = n_distinct(person_id),
     .groups = "drop"
   ) %>%
   mutate(
     outbreak_label = paste0(
       carehome_letter,
       " | Outbreak ",
-      outbreak_id,
-      "\nTotal=", total_people,
-      " | Residents=", total_residents,
-      " | Staff=", total_staff
+      outbreak_id
     )
   )
 
@@ -277,7 +295,7 @@ ggplot(
   ) +
   labs(
     title = "Top 9 Outbreaks Stratified by Care Home Role",
-    subtitle = "Residents vs Staff vs NA",
+    subtitle = "Residents vs Staff vs Unknown",
     x = "Date",
     y = "Daily Positive Cases",
     fill = "Role"
@@ -287,43 +305,43 @@ ggplot(
     strip.text = element_text(size = 8)
   )
 
+
 # 5. Symtom status
 
-# Population of people with at least one positive PCR test
-symptom_population <- outbreak_cases %>%
-  group_by(carehome_letter) %>%
-  summarise(
-    n_positive_people = n_distinct(person_id),
-    .groups = "drop"
-  )
-
 top9_cases_symptoms <- top9_cases %>%
+  arrange(sample_date) %>%
+  group_by(carehome_letter, outbreak_id, person_id) %>%
+  slice(1) %>%
+  ungroup() %>%
   mutate(
     symptom_status = ifelse(
-      is.na(symptom_status), "NA", symptom_status
+      is.na(symptom_status),
+      "Unknown",
+      symptom_status
     )
-  ) %>%
-  left_join(symptom_population, by = "carehome_letter")
+  )
 
 epi_top9_symptoms <- top9_cases_symptoms %>%
   group_by(
     carehome_letter,
     outbreak_id,
     symptom_status,
-    sample_date,
-    n_positive_people
+    sample_date
   ) %>%
   summarise(
-    daily_cases = n(),
+    daily_cases = n_distinct(person_id),
     .groups = "drop"
   ) %>%
+  group_by(carehome_letter, outbreak_id) %>%
   mutate(
+    n_positive_people = sum(daily_cases),
     outbreak_label = paste0(
       carehome_letter,
       " | Outbreak ", outbreak_id,
       "\nPositive people=", n_positive_people
     )
-  )
+  ) %>%
+  ungroup()
 
 ggplot(
   epi_top9_symptoms,

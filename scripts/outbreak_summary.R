@@ -25,7 +25,8 @@ outbreak_summary <- outbreak_cases %>%
   summarise(
     outbreak_start = min(sample_date),
     outbreak_end = max(sample_date),
-    n_cases = n(),
+    n_cases = n_distinct(person_id),
+    n_positive_tests = n(),
     .groups = "drop"
   )
 
