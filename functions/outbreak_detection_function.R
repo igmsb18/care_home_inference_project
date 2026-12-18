@@ -1,5 +1,5 @@
 # Outbreak detection algorithm
-# Outbreak definition >= 2 cases within 14 days
+# Outbreak definition >= 2 cases (from distinct individuals) within 14 days
 
 detect_outbreaks <- function(data, window_days = 14) {
   
@@ -25,7 +25,10 @@ detect_outbreaks <- function(data, window_days = 14) {
       outbreak_id = cumsum(new_outbreak)
     ) %>%
     group_by(carehome_letter, outbreak_id) %>%
-    mutate(n_cases_outbreak = n()) %>%
+    mutate(
+      # Count unique individuals within each outbreak
+      n_cases_outbreak = n_distinct(person_id)
+    ) %>%
     ungroup() %>%
     filter(n_cases_outbreak >= 2) %>%
     select(
