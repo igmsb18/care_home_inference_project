@@ -1,3 +1,5 @@
+# Outbreak summary
+
 # Import libraries
 
 library(readr)
