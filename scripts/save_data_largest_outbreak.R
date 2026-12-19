@@ -61,13 +61,13 @@ largest_outbreak_PCR <- outbreak_cases %>%
     by = c("carehome_letter", "outbreak_id")
   )
 
-# Extract PII data for individuals in the largest outbreak
+# Extract PII data for individuals in the care home with the largest outbreak
 
 largest_outbreak_PII <- pii_data %>%
   semi_join(
-    largest_outbreak_PCR %>%
-      distinct(carehome_letter, person_id),
-    by = c("carehome_letter", "person_id")
+    largest_outbreak %>%
+      distinct(carehome_letter),
+    by = "carehome_letter"
   )
 
 # Save both datasets
